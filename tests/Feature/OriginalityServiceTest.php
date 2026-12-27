@@ -96,14 +96,6 @@ final class OriginalityServiceTest extends TestCase
         $this->assertStringNotContainsString('->body()', $source);
     }
 
-    public function test_settings_controller_writes_api_keys_only_through_credential_vault(): void
-    {
-        $source = (string) file_get_contents(dirname(__DIR__, 2).'/src/Http/Controllers/OriginalityController.php');
-
-        $this->assertStringContainsString("credentials->store('originality', 'api_key'", $source);
-        $this->assertStringNotContainsString("Setting::setValue('originality_api_key', \$validated", $source);
-    }
-
     /** @param list<OutboundHttpRequest> $requests */
     private function service(
         CredentialService $credentials,

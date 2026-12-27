@@ -8,7 +8,6 @@ Route::middleware(['web', 'auth', 'locked', 'system_lock', 'two_factor', 'role']
     Route::get('originality/settings', [SettingsController::class, 'index'])->name('originality.settings');
     Route::post('originality/settings', [SettingsController::class, 'save'])->name('originality.settings.save');
     Route::post('originality/settings/test', [SettingsController::class, 'test'])->name('originality.settings.test');
-    Route::post('originality/test', [OriginalityController::class, 'testConnection'])->name('originality.test');
     Route::get('raw-originality', [OriginalityController::class, 'raw'])->name('originality.raw');
     Route::post('originality/detect', [OriginalityController::class, 'detect'])->name('originality.detect');
 });

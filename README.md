@@ -1,52 +1,74 @@
 # laravel-hexa-package-originality
 
-Submit text to Originality.ai for AI detection and return provider results through a service and a raw test page.
+Sends a text to Originality.ai and returns how likely it is that a person or AI wrote it. It asks only for the AI check, never for the plagiarism check, and does not change the text.
 
 ## Identity
 
-- Kind · Laravel package
-- Package slug · `originality`
-- Composer · `hexawebsystems/laravel-hexa-package-originality`
-- PHP namespace · `hexa_package_originality`
-- Version · `2.0.8`
-- Requires PHP · `^8.2`
-- Installed on · Publish
+- Kind: Laravel package
+- Package slug: `originality`
+- Composer name: `hexawebsystems/laravel-hexa-package-originality`
+- PHP namespace: `hexa_package_originality`
+- Version: `2.0.9`
+- Installed on: Publish
+
+## Required packages and tools
+
+- PHP `^8.2`: the language, declared in `composer.json`.
+- Laravel: routes, views and logging. Not declared in `composer.json`.
+- Alpine.js: the buttons and forms on the pages, loaded by the host's layout.
+- Hexa Core `*`: credential and settings storage, page layout, sign-in and role checks, package card, activity log, the record of AI requests and the protected web client. Declared in `composer.json` without a minimum version.
 
 ## Features
 
-- Call `OriginalityService::detect()` in `src/Services/OriginalityService.php` to score text. The service records detector usage and offers a connection probe.
-- Use the settings page to save the key, toggle detection or debug mode, and test the connection.
+- **AI-text check.** `OriginalityService::detect($text)` returns `success`, `message` and, on success, `data` with `original_score`, `ai_score`, `classification`, `credits_used` and the full answer in `raw`. `sentences` is always empty. It uses the `turbo` model. Main file: `src/Services/OriginalityService.php`.
+- **On and off.** `isEnabled()` reads the setting. When off, `detect()` refuses and sends nothing.
+- **Debug mode.** Only the first three sentences are sent.
+- **Connection test.** `testConnection()` sends one short sentence with the saved key to the `lite` model and reports the credits it used when the answer states them. It also runs when the check is off.
+- **Usage record.** Every request is recorded through Hexa Core with its characters, words, credits and outcome.
 
 ## How it is used
 
-These routes use the application’s authenticated web and role middleware.
+Every route needs a signed-in user whose role allows that route name (`web`, `auth`, `locked`, `system_lock`, `two_factor`, `role`).
 
-| Route | Name |
-| --- | --- |
-| `GET /originality/settings` | `originality.settings` |
-| `POST /originality/settings` | `originality.settings.save` |
-| `POST /originality/test` | `originality.test` |
-| `GET /raw-originality` | `originality.raw` |
-| `POST /originality/detect` | `originality.detect` |
+| Route | Name | What it does |
+| --- | --- | --- |
+| `GET /originality/settings` | `originality.settings` | Settings page |
+| `POST /originality/settings` | `originality.settings.save` | Saves the settings |
+| `POST /originality/test` | `originality.test` | Connection test |
+| `GET /raw-originality` | `originality.raw` | Test page for a text |
+| `POST /originality/detect` | `originality.detect` | Checks `text`, at least 10 characters |
+
+The package has no commands.
 
 ## Settings
 
-- `originality_enabled` defaults to `true`. `originality_debug_mode` defaults to `false`. Change both on the Originality settings page.
-- The settings page stores the API key in Core credentials. The service can also read the legacy `originality_api_key` setting.
+- The Originality.ai key: Hexa Core credential `originality` / `api_key`, no default. Set it at `/originality/settings`. While that is empty, the older setting `originality_api_key` is still read; saving a key empties it.
+- `originality_enabled`: whether checks run. Default on, changed at `/originality/settings`.
+- `originality_debug_mode`: sends only three sentences. Default off, changed at `/originality/settings`.
+- `originality.enabled` and `originality.api_url` in `config/originality.php`: the starting value of the switch, and the address checks are sent to.
+- `originality.version`: the package version.
+
+## Extension points
+
+- `originality.api_url`: the host can send checks to another address.
+- The package offers no events and no contracts.
 
 ## What it calls
 
-Originality.ai scan API and Hexa Core credential storage, settings, AI transaction recording, and outbound HTTP client.
+- Hexa Core: `CredentialService`, `Setting`, `SafeOutboundHttpClient`, `AiTransactionRecorder`, `PackageRegistryService` and `hexaLog()`.
+- Originality.ai, at `api.originality.ai`: its scan, version 3. No redirects, at most 4 MB and 30 seconds (15 for the connection test).
 
 ## Code layout
 
-- `src/` contains the provider and package implementation.
-- `routes/` registers the package’s web routes.
-- `config/` holds package defaults.
-- `resources/` contains the package views and any browser assets.
+- `src/Services/`: the connection to Originality.ai.
+- `src/Http/Controllers/`: the pages and their actions.
+- `src/Providers/`: the service provider.
+- `config/` and `routes/`: defaults and routes.
+- `resources/views/`: the settings page, its card on the application's settings page, and the test page.
+- `tests/`: the tests.
 
 ## Tests
 
-Coverage lives in `tests/Feature/OriginalityServiceTest.php`.
+Covered: the request and its limits, the result fields and credits, failures without showing the key, that a key is saved only as a credential, and that the package starts with every route behind sign-in.
 
-From the Publish application root, run `vendor/bin/phpunit packages/hexawebsystems/laravel-hexa-package-originality/tests`.
+Run from the application root: `php scripts/test-packages.php --package=laravel-hexa-package-originality`

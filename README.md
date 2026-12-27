@@ -8,7 +8,7 @@ Sends a text to Originality.ai and returns how likely it is that a person or AI 
 - Package slug: `originality`
 - Composer name: `hexawebsystems/laravel-hexa-package-originality`
 - PHP namespace: `hexa_package_originality`
-- Version: `2.0.9`
+- Version: `2.0.10`
 - Installed on: Publish
 
 ## Required packages and tools
